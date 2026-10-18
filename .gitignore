@@ -1,0 +1,31 @@
+# Python envs / caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.coverage
+
+# Local model artifacts & data (large / machine-specific)
+*.gguf
+*.db
+pdfs/
+pdfs_gpu5/
+marker-out/
+marker-out-gpu5/
+marker-out-win5/
+data/figures*/
+outputs/
+
+# Logs & scratch outputs
+*.log
+baseline_out.txt
+novel_out.txt
+lookup_*.txt
+*_out.txt
+
+# agent-stack build artifacts (rebuildable via index.py)
+agent-stack/code_index.db
+agent-stack/*.log
+
+# Aider history
+.aider*
