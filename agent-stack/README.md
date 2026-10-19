@@ -11,7 +11,20 @@ No cloud calls. Verified end-to-end 2026-10-18 (Aider generated + applied an edi
 | `serve-embed.sh`  | nomic-embed as `/v1/embeddings` on **:8082** (`--parallel 1 -ub 8192`, else it 500s — see note) |
 | `index.py`        | walk repo → char-budget chunks (~1500 chars, nomic ctx is 2048 tok) → `code_index.db` |
 | `search.py`       | semantic search; `--files` prints paths to feed `aider /add` |
-| `aider-local.sh`  | Aider → local Ornith, repo-map (`--map-tokens 8192`) + `--auto-test pytest`, pre-seeds files via `search.py` |
+| `aider-local.sh`  | **Aider** → local Ornith, repo-map (`--map-tokens 8192`) + `--auto-test pytest`, semantic seed; `--planner` escalates to Claude |
+| `opencode-local.sh` | **OpenCode** → local Ornith (`opencode run -m local/ornith`); config in `~/.config/opencode/opencode.json` |
+| `pi-local.sh`     | **Pi** (lean MIT harness) → local Ornith (`pi --print --model llama-server/ornith`); config in `~/.pi/agent/models.json` |
+
+## Which harness? (all three verified driving local Ornith, 2026-10-19)
+| Harness | Speed on a trivial edit | Style | Best for |
+|---|---|---|---|
+| **Aider** | seconds | text search/replace diff, git-native, repo-map | tight-control pair-programming, scripted loops; `--planner` for frontier escalation |
+| **Pi** | fast | lean (read/edit/bash, <1k-token prompt) | small local models where context is precious; low overhead |
+| **OpenCode** | ~6 min (explores first) | heavy agent: shell + build agent + LSP/MCP | complex multi-step tasks where autonomy pays off (overkill for one-liners) |
+
+All three need the model to serve a standard OpenAI endpoint (Ornith does, and it emits proper tool
+calls — verified). Pick per task: Aider/Pi for fast focused edits, OpenCode when you want autonomy.
+
 
 ## Use
 ```bash
@@ -50,3 +63,5 @@ planning/hard-debug (swap `OPENAI_API_BASE`) and keep local Ornith/MiMo for the 
 - Embed server **needs `--parallel 1 -b 8192 -ub 8192`** or it splits ctx into 2048-tok slots and 500s on bigger chunks.
 - Clear `LLAMA_ARG_*` before launching (turbo3 env leak) — both serve scripts do this.
 - Model roles: **Ornith** = planner+coder (default); swap to **MiMo-9B** (`--reasoning-budget 8000`) for faster bulk edits, **Bonsai-2-4B** for cheap fixes.
+
+**Config setup** (one-time): copy `opencode.example.json` → `~/.config/opencode/opencode.json` and `pi-models.example.json` → `~/.pi/agent/models.json` (both already point at local Ornith `:8080`, model id `ornith`).
