@@ -44,7 +44,10 @@ flowchart LR
 |---|---|---|---|
 | **Opus (frontier), one-shot** | **12/12** | seconds | — |
 | **Ornith (local), one-shot** | **10/12** | 106 s | `t_delete`, `t_delete_commit` |
-| **Ornith + self-debug** (shown the 2 failing tests) | **12/12** | +76 s | — |
+| **Ornith + self-debug** (*privileged* — handed the 2 failing hidden tests) | **12/12** | +76 s | — |
+
+*The self-debug row is **privileged**: it used knowledge of the hidden tests, which a real deployment
+wouldn't have. §4 runs the honest, autonomous version.*
 
 ---
 
@@ -81,22 +84,58 @@ sentinel boundary — a global-consistency detail that must hold across three me
 
 ---
 
-## 4. Interpretation
+## 4. Autonomous self-fixing — the honest test
 
-- **The crossover is specific:** it appears on **one-shot design-from-spec with hidden tests and a
-  subtle global invariant** — not on tasks with a visible target (the ladder tied 29/29).
-- **It's a near-miss, not a chasm:** 10/12, and the bug is **localizable** — one round of
-  test-driven self-debug fixed it (→ 12/12). This is the *fixable* class of bug (cf. the
-  un-localizable Manacher index-mapping bug that self-debug could **not** fix in earlier work).
-- **Practical rule:** don't ship local-model code generated from a spec **without a real (ideally
-  adversarial) test suite + a debug loop.** With tests in the loop, local closes the gap; *without*
-  them, the frontier's one-shot design precision wins.
+The §2 self-debug was **privileged**: we handed Ornith the two failing hidden tests. A real
+deployment can't do that — the tests are hidden, so the agent must **write its own tests**, run them,
+and discover bugs itself. The open risk is the **self-consistency trap**: an agent can't test for a
+case it didn't think of, so the bug and the missing test may share a blind spot.
+
+**Experiment:** give Pi+Ornith the spec and nothing else; have it implement `store.py`, write its own
+`test_store.py`, and self-debug until *its own* tests pass. Then grade with the hidden 12-suite.
+
+| Stage | Pi's own tests | Hidden suite | Note |
+|---|---|---|---|
+| implement + write own tests (timed out @900 s) | 27/33 pass | 10/12 | ran out of time mid-fix |
+| finish fixing its own failures | **33/33 pass** | **11/12** | fixed deletes, **regressed `t_nested_read`** |
+
+**Two findings, one expected-wrong, one subtler:**
+
+1. **No self-consistency trap (my prediction was wrong).** Ornith's 33 self-written tests *did*
+   include the base-level delete cases — `test_delete_makes_key_absent` and
+   `test_delete_in_transaction_reads_none_until_commit` are exactly the hidden `t_delete` /
+   `t_delete_commit`, and they correctly **failed** on its buggy code. Its self-testing was genuinely
+   adversarial; it **self-identified** the bug.
+2. **But thorough ≠ complete.** When it fixed the delete bug, the fix **regressed `t_nested_read`**
+   (previously passing) — and **its own 33 tests didn't cover that case**, so the regression shipped
+   undetected. It reached 33/33 on its own tests but **only 11/12 on the hidden suite**, now missing a
+   *different* case. **Autonomous Pi+Ornith never cleanly reached 12/12** — it oscillated: fixed 2,
+   broke 1.
+
+### The real conclusion
+| Condition | Hidden score |
+|---|---|
+| Opus one-shot | **12/12** |
+| Ornith one-shot | 10/12 |
+| Ornith + its **own** tests + self-debug (autonomous) | **11/12** (new regression) |
+| Ornith + the **complete hidden** suite in the loop | **12/12** |
+
+> It is **not** enough for a local model to self-identify bugs — it does that well. What gets it to
+> frontier parity is a **complete, trusted test suite** in the loop. **Self-written tests are
+> necessary but not sufficient:** their coverage gaps let *fix-induced regressions* through. The
+> complete suite must come from where the local model's blind spots don't reach — **you** (own the
+> tests), a **frontier model** writing the adversarial suite, or an **existing real harness**.
+
+**Practical rule (refined):** run local for the implement+fix grind, but let a frontier model (or a
+human) own the **test suite**. In `agent-stack`, point `--planner` (Claude) at *writing the tests*,
+then let local Ornith implement and iterate against them.
 
 ### Combined verdict (ladder + SDLC)
-> **With a test to target, local Pi+Ornith == frontier (ladder 29/29).** **One-shot from spec with
-> hidden edges, local trails slightly (SDLC 10/12 vs 12/12) — a localizable gap that a test-driven
-> loop closes (→ 12/12).** The frontier's durable edge is *one-shot design precision*; give the
-> local model tests and a loop and it catches up.
+> **With a complete test to target, local Pi+Ornith == frontier (ladder 29/29; SDLC 12/12 with the
+> full suite in the loop).** **Left to design from spec and test itself, local trails (one-shot
+> 10/12; autonomous 11/12 with a fix-induced regression its own tests missed).** The frontier's
+> durable edge is *one-shot design precision* and *complete adversarial test coverage*; supply those
+> and the local model does the rest.
 
 ---
 
@@ -109,8 +148,11 @@ sdlc/
   opus_sdlc.py      # Opus solution (12/12)
   ornith_code.py    # Ornith one-shot (10/12)
   ornith_fixed.py   # Ornith after self-debug (12/12)
-  selfdebug.py      # the self-debug driver (feeds the 2 failing tests back)
+  selfdebug.py      # privileged self-debug driver (feeds the 2 failing tests back) -> 12/12
   sdlc_ornith.json  # Ornith run record (score, time, fails, code)
+  auto/             # AUTONOMOUS run (§4): spec.md only -> Ornith wrote store.py + test_store.py
+    store.py        #   its implementation (own 33 tests pass, hidden suite 11/12)
+    test_store.py   #   its 33 self-written tests (caught the delete bug; missed the nested-read regression)
 ```
 Run: start `agent-stack/serve-ornith.sh`, then `python sdlc_bench.py out.json` (Ornith), author the
 Opus solution directly, grade both with `python grade_code.py <file>`, then `python selfdebug.py`.
