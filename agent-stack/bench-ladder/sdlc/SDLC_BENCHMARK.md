@@ -112,13 +112,23 @@ case it didn't think of, so the bug and the missing test may share a blind spot.
    *different* case. **Autonomous Pi+Ornith never cleanly reached 12/12** — it oscillated: fixed 2,
    broke 1.
 
+### Capstone — frontier writes the tests, local implements (proven)
+The autonomous run fell short because the *local* model's self-written tests had a coverage gap. The
+decisive test: a frontier model writes a **complete, adversarial** suite (from the spec,
+**independent** of the hidden grader — 23 different tests, pre-validated to pass a known-good
+implementation *and* to catch the one-shot bug), and **local Ornith implements against it**. Ornith
+made all **23/23** frontier tests pass and then scored **12/12 on the independent hidden suite** —
+full parity. A *complete* suite forced a correct design, covering both edges (base-delete *and*
+innermost nested-read) that had defeated the autonomous run. (Artifacts: `hybrid/claude_tests.py`,
+`hybrid/store.py`.)
+
 ### The real conclusion
-| Condition | Hidden score |
-|---|---|
-| Opus one-shot | **12/12** |
-| Ornith one-shot | 10/12 |
-| Ornith + its **own** tests + self-debug (autonomous) | **11/12** (new regression) |
-| Ornith + the **complete hidden** suite in the loop | **12/12** |
+| Condition | Hidden score | Why |
+|---|---|---|
+| Opus one-shot | **12/12** | frontier design precision |
+| Ornith one-shot | 10/12 | missed base-level delete-sentinel invariant |
+| Ornith + its **own** tests (autonomous) | **11/12** | fixed deletes, regressed nested-read; its tests had the gap |
+| **Ornith + frontier-written tests** | **12/12** | complete coverage → **parity** |
 
 > It is **not** enough for a local model to self-identify bugs — it does that well. What gets it to
 > frontier parity is a **complete, trusted test suite** in the loop. **Self-written tests are
@@ -153,6 +163,9 @@ sdlc/
   auto/             # AUTONOMOUS run (§4): spec.md only -> Ornith wrote store.py + test_store.py
     store.py        #   its implementation (own 33 tests pass, hidden suite 11/12)
     test_store.py   #   its 33 self-written tests (caught the delete bug; missed the nested-read regression)
+  hybrid/           # CAPSTONE (§4): frontier writes tests, local implements -> 12/12
+    claude_tests.py #   frontier-written adversarial suite (23 tests, independent of the hidden grader)
+    store.py        #   Ornith's implementation against it (23/23 frontier, 12/12 hidden)
 ```
 Run: start `agent-stack/serve-ornith.sh`, then `python sdlc_bench.py out.json` (Ornith), author the
 Opus solution directly, grade both with `python grade_code.py <file>`, then `python selfdebug.py`.
