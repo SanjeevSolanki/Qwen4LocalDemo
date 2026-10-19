@@ -143,6 +143,9 @@ same `pytest` suites.
 > frontier-competitive on *quality*; the frontier's premium is speed and the hard/large/ambiguous
 > tail that this benchmark did not reach.
 
-**Next:** SDLC-style evaluation (`sdlc_bench.py`) — implement a spec'd system graded by a **hidden**
-test suite — is the natural follow-up, because design-from-spec with no visible target is where the
-frontier gap is most likely to appear.
+**Follow-up — done, and it found the crossover:** the SDLC design-from-spec test
+([sdlc/SDLC_BENCHMARK.md](sdlc/SDLC_BENCHMARK.md)) — implement a nested-transaction store graded by a
+**hidden** suite — separated them where this ladder couldn't: **Ornith 10/12 vs Opus 12/12** one-shot
+(a base-level delete-sentinel invariant it missed), but **12/12 after one round of test-driven
+self-debug.** Confirms the thesis: the frontier's edge is *one-shot design precision on unguarded
+edges*, and it closes once tests are in the loop.

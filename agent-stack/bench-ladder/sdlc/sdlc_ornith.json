@@ -1,0 +1,11 @@
+{
+  "score": 10,
+  "max": 12,
+  "sec": 106,
+  "finish": "stop",
+  "fails": [
+    "t_delete",
+    "t_delete_commit"
+  ],
+  "code": "class TransactionalStore:\n    \"\"\"An in-memory key/value store supporting nested transactions.\n\n    Each open transaction records its own changes in a private scope that\n    layers over the enclosing scope (another transaction or the base store).\n    Reads fall through scopes from innermost to outermost; a key recorded as\n    deleted reads as None.\n    \"\"\"\n\n    _DELETED = object()  # sentinel marking a key deleted within a scope\n\n    def __init__(self):\n        self._base = {}      # committed data (outermost scope)\n        self._stack = []     # stack of open transaction scopes (dicts)\n\n    def _current(self):\n        \"\"\"Return the scope that writes currently target.\"\"\"\n        if self._stack:\n            return self._stack[-1]\n        return self._base\n\n    def set(self, key, value):\n        self._current()[key] = value\n\n    def get(self, key):\n        for scope in reversed(self._stack):\n            if key in scope:\n                value = scope[key]\n                return None if value is self._DELETED else value\n        base = self._base.get(key, None)\n        return base\n\n    def delete(self, key):\n        self._current()[key] = self._DELETED\n\n    def begin(self):\n        self._stack.append({})\n\n    def commit(self):\n        if not self._stack:\n            return False\n        scope = self._stack.pop()\n        if self._stack:\n            parent = self._stack[-1]\n            for key, value in scope.items():\n                parent[key] = value\n        else:\n            self._base.update(scope)\n        return True\n\n    def rollback(self):\n        if not self._stack:\n            return False\n        self._stack.pop()\n        return True\n"
+}
