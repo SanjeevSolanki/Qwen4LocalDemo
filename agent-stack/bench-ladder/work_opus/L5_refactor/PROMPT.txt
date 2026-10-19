@@ -1,0 +1,9 @@
+Refactor the `calc` package to a registry/plugin system, WITHOUT breaking
+`test_existing.py`, and make `test_plugins.py` pass:
+  1. In calc/ops.py, create a dict `REGISTRY` mapping op-name -> function, and a
+     decorator `@op("name")` that registers a function into REGISTRY. Register
+     add, sub, mul via the decorator.
+  2. Add two new ops: `div` (a/b) and `pow` (a**b), registered the same way.
+  3. Rewrite calc/engine.compute to look the op up in ops.REGISTRY (no if/elif
+     chain) and raise ValueError for unknown ops.
+Keep existing function behavior. Edit files under calc/ ; do not edit the tests.

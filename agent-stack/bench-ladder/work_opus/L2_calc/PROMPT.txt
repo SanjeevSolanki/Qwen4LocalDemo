@@ -1,0 +1,5 @@
+Create a file `solution.py` with a class `Calc` exposing a method
+`eval(self, expr: str) -> float` that evaluates arithmetic expressions with
++ - * / , parentheses, unary minus, and standard operator precedence.
+Return a float. Do NOT use Python's eval(); write a real tokenizer + parser.
+Only write solution.py.

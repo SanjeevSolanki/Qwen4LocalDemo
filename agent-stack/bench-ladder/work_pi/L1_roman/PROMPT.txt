@@ -1,0 +1,3 @@
+Create a file `solution.py` containing a function `roman_to_int(s: str) -> int`
+that converts a Roman numeral string to its integer value (1..3999).
+Only write solution.py.

@@ -1,0 +1,2 @@
+The module `discount.py` has bugs: `test_discount.py` fails. Fix `discount.py`
+so all tests pass. Do not edit the tests. Keep the function signatures.

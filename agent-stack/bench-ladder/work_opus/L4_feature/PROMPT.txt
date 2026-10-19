@@ -1,0 +1,4 @@
+Add a case-insensitive `search(self, query)` method to `Store` (in store.py)
+that returns a list of Items whose `name` contains the query OR where the query
+matches any of the item's `tags` (case-insensitive). Results sorted by name.
+Make `test_search.py` pass. You may edit store.py (and models.py if needed).

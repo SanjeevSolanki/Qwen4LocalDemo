@@ -1,0 +1,4 @@
+Add sensible input validation to `register_user` in users.py so that obviously
+invalid input is rejected by raising ValueError, while valid registrations keep
+working and still return the same dict. Use your judgement about what counts as
+invalid. Do not change the function signature. Only edit users.py.
