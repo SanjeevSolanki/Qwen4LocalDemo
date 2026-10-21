@@ -13,7 +13,7 @@ No cloud calls. Verified end-to-end 2026-10-18 (Aider generated + applied an edi
 | `search.py`       | semantic search; `--files` prints paths to feed `aider /add` |
 | `aider-local.sh`  | **Aider** → local Ornith, repo-map (`--map-tokens 8192`) + `--auto-test pytest`, semantic seed; `--planner` escalates to Claude |
 | `opencode-local.sh` | **OpenCode** → local Ornith (`opencode run -m local/ornith`); config in `~/.config/opencode/opencode.json` |
-| `pi-local.sh`     | **Pi** (lean MIT harness) → local Ornith (`pi --print --model llama-server/ornith`); config in `~/.pi/agent/models.json` |
+| `pi-local.sh`     | **Pi** (lean MIT harness) → local model (`pi --print -ns ...`); config in `~/.pi/agent/models.json`. **`-ns`/`--no-skills` is MANDATORY** — see note |
 
 ## Which harness? (all three verified driving local Ornith, 2026-10-19)
 | Harness | Speed on a trivial edit | Style | Best for |
@@ -22,8 +22,17 @@ No cloud calls. Verified end-to-end 2026-10-18 (Aider generated + applied an edi
 | **Pi** | fast | lean (read/edit/bash, <1k-token prompt) | small local models where context is precious; low overhead |
 | **OpenCode** | ~6 min (explores first) | heavy agent: shell + build agent + LSP/MCP | complex multi-step tasks where autonomy pays off (overkill for one-liners) |
 
-All three need the model to serve a standard OpenAI endpoint (Ornith does, and it emits proper tool
-calls — verified). Pick per task: Aider/Pi for fast focused edits, OpenCode when you want autonomy.
+All three need the model to serve a standard OpenAI endpoint (and the model to emit proper tool
+calls — verified for Ornith and Spark). Pick per task: Aider/Pi for fast focused edits, OpenCode for autonomy.
+
+### ⚠️ Pi gotcha (debugged 2026-10-21) — `--no-skills` is mandatory
+Pi silently **auto-loads your skills into every request** — here that was **~24,000 tokens** (97% of
+its prompt), which overflows small contexts and makes every turn's prefill so slow it times out
+producing nothing. `-ns`/`--no-skills` drops the prompt to ~700 tokens. **`pi-local.sh` sets `-ns`.**
+Even so, Pi only proved **reliable with a *fast* model** (Spark-4B wrote files instantly); with the
+heavy offloaded **Ornith-35B it still times out** through Pi's agentic loop. **Net: use Pi (with
+`-ns`) for fast all-GPU models; use Aider for the slow 35B** — Aider's text-diff tolerates slow
+models and never hit this.
 
 
 ## Use

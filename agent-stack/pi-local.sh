@@ -10,4 +10,6 @@ if [ -n "$TASK" ] && [ -f "$HERE/code_index.db" ]; then
   [ ${#ATFILES[@]} -gt 0 ] && echo "seed files: ${ATFILES[*]}"
 fi
 # --print: non-interactive · -a: trust project-local files
-exec pi --print -a --model llama-server/ornith "${ATFILES[@]}" "$TASK"
+# -ns (--no-skills): MANDATORY — Pi auto-loads ~24k tokens of skills into every request otherwise,
+#   which overflows the context / cripples prefill. With -ns the prompt is ~700 tok (lean, fast).
+exec pi --print -a -ns --model llama-server/ornith "${ATFILES[@]}" "$TASK"
