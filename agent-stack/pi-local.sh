@@ -10,6 +10,8 @@ if [ -n "$TASK" ] && [ -f "$HERE/code_index.db" ]; then
   [ ${#ATFILES[@]} -gt 0 ] && echo "seed files: ${ATFILES[*]}"
 fi
 # --print: non-interactive · -a: trust project-local files
-# -ns (--no-skills): MANDATORY — Pi auto-loads ~24k tokens of skills into every request otherwise,
-#   which overflows the context / cripples prefill. With -ns the prompt is ~700 tok (lean, fast).
+# -ns (--no-skills): excludes third-party skills in ~/.agents/skills/ (a 164-skill *science* pack
+#   that is NOT Pi's and NOT coding-related; its name+desc routing table = ~26.6k tok, server-counted).
+#   Pi itself uses progressive disclosure like Claude Code. Genuine Pi harness with -ns = ~1.76k tok
+#   (verified 2026-10-22): drove slow Ornith-35B through a graded task in 55 s, all hidden tests passed.
 exec pi --print -a -ns --model llama-server/ornith "${ATFILES[@]}" "$TASK"

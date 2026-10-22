@@ -9,6 +9,20 @@ judgement task and a coherent 6-file feature, **local Pi+Ornith matched the fron
 **speed** (minutes vs seconds), and a large chunk of that turned out to be a fixable config bug.
 The crossover the benchmark was built to find **was not reached.**
 
+> ### ⚠️ Correction (2026-10-22) — the wall-clock numbers below were contaminated
+> The original Pi runs (`run_pi.sh`) did **not** pass `--no-skills`, so Pi loaded **164 third-party
+> skills from `~/.agents/skills/`** (an installed computational-science pack — `biopython`, `qiskit`,
+> `rdkit`, … — **none coding-related, not part of Pi**) into every request. That added **~26,600
+> tokens** (server-attested) to each prompt vs **~1,760** for Pi's genuine harness. The "~3–5 min/tier,
+> local is slow" story below is largely that overhead.
+>
+> **Re-run on the genuine harness (`-ns`, `run_pi_ns.sh`, 2026-10-22):** same tasks, same graders,
+> **still 29/29 correctness**, but **L1–L5 total 1,188 s → 167 s (~7× faster)**. Per-tier wall-clock:
+> L1 **17 s**, L2 **50 s**, L3 **25 s**, L4 **32 s**, L5 **43 s**, L6 **40 s**, L7 **73 s**. The
+> "minutes vs seconds" speed gap is mostly an artifact of the contamination, not the model.
+> See the correction banners in `sdlc/SDLC_BENCHMARK.md` and `scale/SCALE_BENCHMARK.md` — the same bug
+> inflated those studies, and the scale result changes materially.
+
 > Written for: an engineer evaluating whether a local LLM can do real coding work on this hardware.
 
 ---
@@ -69,6 +83,8 @@ serializers / filters / service **without breaking** the existing suite.
 
 \* L1–L5 ran at `-c 131072` (before the speed fix below). \*\* L6–L7 ran at `-c 32768` (post-fix, ~2× faster).
 Opus solved every tier in seconds.
+**⚠️ These wall-clock numbers are contaminated (skills loaded) — see the correction banner at top. Genuine-harness
+times: L1 17 s · L2 50 s · L3 25 s · L4 32 s · L5 43 s · L6 40 s · L7 73 s (same 29/29).**
 
 **Both conditions passed every test at every tier.** The frontier reference did not out-score the
 local setup anywhere on this ladder, including the two tiers (L6, L7) built specifically to expose a gap.
@@ -77,7 +93,12 @@ local setup anywhere on this ladder, including the two tiers (L6, L7) built spec
 
 ## 4. The speed investigation
 
-Pi+Ornith was correct but slow (~3–5 min/tier). Direct measurement of Ornith found the cause:
+> **⚠️ Correction:** this section found a *real* `-c 131072` decode penalty, but it **missed the bigger
+> cause** — the 24k-token skills contamination (see top banner). Both compound: on the genuine harness
+> at `-c 32768`, tiers run in 17–73 s, not 3–5 min. The decode table below is still accurate for the
+> context-size effect in isolation.
+
+Pi+Ornith was correct but slow (~3–5 min/tier) **in the contaminated runs**. Direct measurement of Ornith found one cause:
 
 | Config | Decode | Note |
 |---|---|---|
@@ -124,7 +145,8 @@ and novel hard reasoning — none of which a quick synthetic ladder reaches.
 ladder/
   scaffold.py        # creates tiers L1–L5 (+ starting files + pytest graders)
   scaffold_hard.py   # creates tiers L6–L7
-  run_pi.sh          # runs Pi+Ornith up L1–L5, grades each
+  run_pi.sh          # ORIGINAL runner — NO -ns, loads the 164-skill pack (contaminated; slow)
+  run_pi_ns.sh       # CORRECTED runner (2026-10-22) — genuine Pi harness (-ns), L1–L7, ~7× faster
   run_pi_hard.sh     # runs Pi+Ornith on L6–L7
   work_pi/           # Pi+Ornith's solutions (as graded)
   work_opus/         # Opus's solutions (as graded)

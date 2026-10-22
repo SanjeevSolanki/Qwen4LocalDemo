@@ -10,6 +10,20 @@ right from the prose alone?
 debugged to 12/12 in one round (76 s).** So the frontier's edge is real but thin: *one-shot design
 precision on unguarded edge cases*, and it **closes completely once tests are in the loop.**
 
+> ### ⚠️ Correction (2026-10-22) — §4's "autonomous never reached 12/12" was contaminated
+> §1–§3 used the **direct API** (no Pi), so they are **unaffected**: Ornith one-shot 10/12, Opus 12/12
+> stand. **But §4's autonomous self-debug ran through Pi *with* the 164-skill `~/.agents/skills/`
+> contamination** (~26.6k tokens/turn, server-attested) — which is why it "timed out mid-fix at 900 s"
+> and only reached 11/12 (the oscillation / "thorough ≠ complete" story).
+>
+> **Re-run on the genuine harness (`-ns`, 2026-10-22):** autonomous Pi+Ornith reaches **12/12** — and
+> it is **robust**: with a lean prompt (spec only, *no* edge-case hints) it scored **12/12 on 3/3
+> independent runs** (own suites of 16–26 tests, 81–158 s each), plus 12/12 on a hinted run. The
+> "autonomous local can't cleanly reach parity, you need frontier-written tests" conclusion (§4
+> capstone) is **overturned**: autonomous local *does* reach 12/12 on its own once it isn't throttled
+> by the contamination. Frontier-written tests still help as a one-shot guarantee but are **not
+> required** for parity on this ~50-LOC task. See the fuller correction in §4.
+
 > Written for: an engineer deciding how far to trust a local model on design-from-spec work.
 
 ---
@@ -86,6 +100,18 @@ sentinel boundary — a global-consistency detail that must hold across three me
 
 ## 4. Autonomous self-fixing — the honest test
 
+> **⚠️ Correction (2026-10-22): the result in this section is a contamination artifact — superseded.**
+> This run went through Pi *with* the 164-skill `~/.agents/skills/` science pack (~26.6k tokens/turn,
+> server-attested), which is why it **"timed out @ 900 s mid-fix"** and stalled at **11/12**. That was
+> a *throttling* failure, not the coverage-gap limit described below. On the **genuine harness
+> (`-ns`)**, autonomous Pi+Ornith reaches **12/12 — robustly: 3/3 independent lean-prompt runs**
+> (spec only, no edge-case hints; own suites of 16–26 tests; 81–158 s each), plus 12/12 on a hinted
+> run. Finding #2 below ("thorough ≠ complete; regresses `t_nested_read`") **did not reproduce** once
+> the loop had time to converge. Finding #1 (its self-written tests are genuinely adversarial) still
+> holds. **Net: autonomous local reaches frontier parity on this ~50-LOC task without any peeking.**
+> The table and "never cleanly reached 12/12" verdict below reflect the contaminated run — kept for
+> the record, not as the finding.
+
 The §2 self-debug was **privileged**: we handed Ornith the two failing hidden tests. A real
 deployment can't do that — the tests are hidden, so the agent must **write its own tests**, run them,
 and discover bugs itself. The open risk is the **self-consistency trap**: an agent can't test for a
@@ -123,29 +149,37 @@ innermost nested-read) that had defeated the autonomous run. (Artifacts: `hybrid
 `hybrid/store.py`.)
 
 ### The real conclusion
+
+> **⚠️ Corrected (2026-10-22).** The autonomous row below was re-measured on the genuine `-ns` harness
+> and is now **12/12 (3/3 lean runs)**, not 11/12. The "self-written tests are necessary but not
+> sufficient" claim is **overturned** for this task.
+
 | Condition | Hidden score | Why |
 |---|---|---|
 | Opus one-shot | **12/12** | frontier design precision |
-| Ornith one-shot | 10/12 | missed base-level delete-sentinel invariant |
-| Ornith + its **own** tests (autonomous) | **11/12** | fixed deletes, regressed nested-read; its tests had the gap |
-| **Ornith + frontier-written tests** | **12/12** | complete coverage → **parity** |
+| Ornith one-shot (direct API) | 10/12 | missed base-level delete-sentinel invariant |
+| Ornith + its **own** tests (autonomous, contaminated — old) | ~~11/12~~ | throttled run, timed out mid-fix |
+| **Ornith + its own tests (autonomous, genuine `-ns`)** | **12/12** (3/3) | converges once not throttled; self-tests *were* adversarial |
+| **Ornith + frontier-written tests** | **12/12** | complete coverage → parity (still works; no longer the *only* path) |
 
-> It is **not** enough for a local model to self-identify bugs — it does that well. What gets it to
-> frontier parity is a **complete, trusted test suite** in the loop. **Self-written tests are
-> necessary but not sufficient:** their coverage gaps let *fix-induced regressions* through. The
-> complete suite must come from where the local model's blind spots don't reach — **you** (own the
-> tests), a **frontier model** writing the adversarial suite, or an **existing real harness**.
+> Corrected reading: a local model self-identifies its bugs well **and**, given a harness that lets its
+> self-debug loop actually finish, fixes them to **full parity on this ~50-LOC task without peeking**.
+> A frontier-written (or human-owned) test suite is still a useful **one-shot guarantee** — it forces
+> correctness in a single pass rather than several iterations — but it is **not required** for parity
+> here. The original "self-written tests are necessary but not sufficient" conclusion was an artifact
+> of the contaminated run timing out before it converged.
 
 **Practical rule (refined):** run local for the implement+fix grind, but let a frontier model (or a
 human) own the **test suite**. In `agent-stack`, point `--planner` (Claude) at *writing the tests*,
 then let local Ornith implement and iterate against them.
 
-### Combined verdict (ladder + SDLC)
-> **With a complete test to target, local Pi+Ornith == frontier (ladder 29/29; SDLC 12/12 with the
-> full suite in the loop).** **Left to design from spec and test itself, local trails (one-shot
-> 10/12; autonomous 11/12 with a fix-induced regression its own tests missed).** The frontier's
-> durable edge is *one-shot design precision* and *complete adversarial test coverage*; supply those
-> and the local model does the rest.
+### Combined verdict (ladder + SDLC) — corrected 2026-10-22
+> **With a complete test to target, local Pi+Ornith == frontier (ladder 29/29; SDLC 12/12).** **Left
+> to design from spec *and test itself*, local now also reaches parity on the genuine harness — one-shot
+> 10/12, but autonomous self-debug 12/12 (3/3).** The frontier's durable edge narrows to *one-shot
+> design precision* (getting it right in a single pass) and *raw speed*; on correctness, given a few
+> self-debug iterations, local closes the gap on tasks of this size. *(Original verdict said autonomous
+> local "trails at 11/12 with a fix-induced regression" — that was the contaminated run; see §4 banner.)*
 
 ---
 

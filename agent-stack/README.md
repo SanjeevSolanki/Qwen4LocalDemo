@@ -13,26 +13,39 @@ No cloud calls. Verified end-to-end 2026-10-18 (Aider generated + applied an edi
 | `search.py`       | semantic search; `--files` prints paths to feed `aider /add` |
 | `aider-local.sh`  | **Aider** → local Ornith, repo-map (`--map-tokens 8192`) + `--auto-test pytest`, semantic seed; `--planner` escalates to Claude |
 | `opencode-local.sh` | **OpenCode** → local Ornith (`opencode run -m local/ornith`); config in `~/.config/opencode/opencode.json` |
-| `pi-local.sh`     | **Pi** (lean MIT harness) → local model (`pi --print -ns ...`); config in `~/.pi/agent/models.json`. **`-ns`/`--no-skills` is MANDATORY** — see note |
+| `pi-local.sh`     | **Pi** (lean MIT harness) → local model (`pi --print -ns ...`); config in `~/.pi/agent/models.json`. `-ns` excludes the third-party `~/.agents/skills/` science pack (not Pi's) — see note |
 
 ## Which harness? (all three verified driving local Ornith, 2026-10-19)
 | Harness | Speed on a trivial edit | Style | Best for |
 |---|---|---|---|
 | **Aider** | seconds | text search/replace diff, git-native, repo-map | tight-control pair-programming, scripted loops; `--planner` for frontier escalation |
-| **Pi** | fast | lean (read/edit/bash, <1k-token prompt) | small local models where context is precious; low overhead |
+| **Pi** | fast (55 s on slow Ornith-35B, verified) | lean (read/edit/bash, ~1.8k-token prompt with `-ns`) | real harness for both fast and slow local models; low overhead |
 | **OpenCode** | ~6 min (explores first) | heavy agent: shell + build agent + LSP/MCP | complex multi-step tasks where autonomy pays off (overkill for one-liners) |
 
 All three need the model to serve a standard OpenAI endpoint (and the model to emit proper tool
 calls — verified for Ornith and Spark). Pick per task: Aider/Pi for fast focused edits, OpenCode for autonomy.
 
-### ⚠️ Pi gotcha (debugged 2026-10-21) — `--no-skills` is mandatory
-Pi silently **auto-loads your skills into every request** — here that was **~24,000 tokens** (97% of
-its prompt), which overflows small contexts and makes every turn's prefill so slow it times out
-producing nothing. `-ns`/`--no-skills` drops the prompt to ~700 tokens. **`pi-local.sh` sets `-ns`.**
-Even so, Pi only proved **reliable with a *fast* model** (Spark-4B wrote files instantly); with the
-heavy offloaded **Ornith-35B it still times out** through Pi's agentic loop. **Net: use Pi (with
-`-ns`) for fast all-GPU models; use Aider for the slow 35B** — Aider's text-diff tolerates slow
-models and never hit this.
+### ⚠️ Pi + `--no-skills` — what's really going on (re-verified 2026-10-22, server-attested)
+An earlier note here claimed Pi "auto-loads full skill bodies (~24k tokens)" and that "Pi only works
+with a fast model." **Both were wrong** — corrected after measuring the actual request from the
+llama-server log.
+
+The facts, each from a measured `prompt eval … N tokens` server line:
+- **Pi uses progressive disclosure** (the [Agent Skills spec](https://agentskills.io)), exactly like
+  Claude Code: the system prompt lists each skill's *name + description*, not its body.
+- The ~24k bloat came from **164 third-party skills installed in `~/.agents/skills/`** (the Anthropic
+  *hugging-science* collection: `biopython`, `scanpy`, `rdkit`, `qiskit`, …). That directory is the
+  **shared Agent-Skills standard location** — it is **not** bundled with Pi and **not** Claude Code's
+  (`~/.claude/skills`). 164 descriptions ≈ **26,619 tokens** (server-counted). **Zero** are coding skills.
+- **Genuine Pi harness = ~1,760 tokens** (core loop + read/edit/write/bash). Measured with `-ns`.
+- Pi's real harness **drives the slow Ornith-35B fine**: a Roman-numeral task (both directions)
+  completed in **55 s** and **passed all hidden tests** (`3 passed`). Spark-4B works too.
+
+**Net:** `-ns`/`--no-skills` is **not** a crippling workaround — it just declines to load a science
+pack that was never Pi's. It is the correct config for a coding test. **Pi is a viable real harness
+on this 8 GB box with both fast (Spark) and slow (Ornith-35B) local models.** `pi-local.sh` sets `-ns`.
+To run Pi *with* real coding skills, install a few into `~/.agents/skills/` (e.g. from `badlogic/pi-skills`)
+— a handful, not 164 — and they'll fit easily.
 
 
 ## Use
