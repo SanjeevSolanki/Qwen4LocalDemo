@@ -106,3 +106,29 @@ Standard report line to close each build:
 
 **Optimization target:** push offload toward **95%+** by (a) spec completeness → a *faster* local model
 can do it, and (b) front-loading objective tests → frontier verify cost → near-zero (just a pass/fail read).
+
+## Corrected rules (learned the hard way — JSON-toolkit run, 2026-10-23)
+
+A second build (JSON parser+serializer) tested a *leaner* variant: **direct API, no Pi, the model as a
+pure one-shot generator, and the frontier grades + debugs.** It reached 48/48 but the **token goal
+FAILED** — the frontier spent *more* than the model did useful work (diagnostics + 3 fix prompts +
+reading 3 files + 2 surgical edits). Compare: SQL engine via self-test loop = frontier ~7K, 88% saved;
+JSON via one-shot = ~break-even. The rules:
+
+1. **The local model MUST self-test.** One-shot generation + frontier-debugging pushes the debugging
+   (and tokens) onto the frontier — the opposite of the goal. Instead the model writes code **+ its own
+   tests + iterates to green** (Pendant's agentic loop, or a direct-API loop where the model runs its
+   tests). *It* debugs; the frontier only writes the hidden grader + interfaces and verifies at the end.
+2. **Give the model its dependencies' EXACT interfaces.** One-shot modules mismatch when they can't see
+   the real API (the JSON parser assumed `token.type`; the lexer had `token.kind` → everything broke).
+   Pass the real interface in the prompt, or rely on the model's self-tests (which exercise the real API).
+3. **Blind full-module regeneration can REGRESS** (the JSON parser went 22→13/48 on a blind rewrite).
+   Prefer a self-test fix loop; use a surgical edit only for a known one-liner, never a blind rewrite.
+4. **Routing: fastest ≠ viable.** Bonsai-2-9B (fastest) failed via *reasoning runaway* (22k chars of
+   circular thinking, empty output) — a convergence failure, not a coding-skill one. Route fastest-first
+   but escalate on failure; a reasoning model that won't converge one-shot needs bounded reasoning
+   (e.g. Flint `--reasoning-budget 600`) or the self-test loop.
+
+**Net:** the leanest-for-the-*model* path (one-shot) is NOT the leanest-for-the-*frontier* path. The
+sweet spot that actually saves frontier tokens is **frontier writes tests + interfaces → model
+self-debugs to green → frontier reads the grade.**
