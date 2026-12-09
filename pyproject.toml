@@ -1,0 +1,106 @@
+[project]
+name = "paper2code-optics"
+version = "1.0.0"
+description = "Computational optics & quantum mechanics simulation suite — verified against analytical solutions"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Paper2Code Team", email = "paper2code@example.com"},
+]
+maintainers = [
+    {name = "Paper2Code Team", email = "paper2code@example.com"},
+]
+keywords = [
+    "optics",
+    "diffraction",
+    "quantum-mechanics",
+    "fraunhofer",
+    "fresnel",
+    "poisson-spot",
+    "simulation",
+    "fourier-optics",
+    "wave-propagation",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Visualization",
+    "Operating System :: OS Independent",
+]
+
+dependencies = [
+    "numpy>=1.24",
+    "matplotlib>=3.7",
+    "scipy>=1.10",
+    "pillow>=9.0",
+]
+
+[project.optional-dependencies]
+report = ["reportlab>=4.0"]
+interactive = ["tk"]  # TkAgg backend for slider controls
+all = [
+    "reportlab>=4.0",
+]
+dev = [
+    "pytest>=7.0",
+    "ruff>=0.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/going-doer/Paper2Code"
+Repository = "https://github.com/going-doer/Paper2Code"
+Documentation = "https://arxiv.org/abs/2504.17192"
+"Paper (ICLR 2026)" = "https://arxiv.org/abs/2504.17192"
+
+[project.scripts]
+# CLI entry points for each simulation
+optics-particle-box = "particle_in_box:main"
+optics-argand = "argand_animation:main"
+optics-fraunhofer = "fraunhofer_diffraction:main"
+optics-fraunhofer-interactive = "fraunhofer_interactive:main"
+optics-fresnel = "fresnel_diffraction:main"
+optics-poisson-spot = "poisson_spot:main"
+optics-verify = "verify_analytical:main"
+optics-report = "generate_report:make_report"
+optics-pdf-report = "generate_pdf_report:build_pdf"
+
+[project.gui-scripts]
+optics-fraunhofer-gui = "fraunhofer_interactive:main"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = [
+    "particle_in_box",
+    "argand_animation",
+    "fraunhofer_diffraction",
+    "fraunhofer_interactive",
+    "fresnel_diffraction",
+    "poisson_spot",
+    "verify_analytical",
+    "generate_report",
+    "generate_pdf_report",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4", "SIM"]
+ignore = ["E501"]  # line length handled by formatter
